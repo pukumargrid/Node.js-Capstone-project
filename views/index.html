@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Exercise Tracker | freeCodeCamp</title>
+    <link rel="shortcut icon" href="https://cdn.freecodecamp.org/universal/favicons/favicon.ico" type="image/x-icon" />
+    <link href="https://fonts.googleapis.com/css?family=Roboto" rel="stylesheet" type="text/css" />
+    <link href="style.css" rel="stylesheet" type="text/css" />
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>Exercise Tracker</h1>
+
+      <form id="user-form">
+        <h2>Create a New User</h2>
+        <p><code>POST /api/users</code></p>
+        <input id="uname" type="text" name="username" placeholder="username" required />
+        <input type="submit" value="Submit" />
+        <div id="user-result" class="result"></div>
+      </form>
+
+      <form id="exercise-form">
+        <h2>Add Exercises</h2>
+        <p><code>POST /api/users/:_id/exercises</code></p>
+        <input id="uid" type="text" name="userId" placeholder="user id" required />
+        <input id="desc" type="text" name="description" placeholder="description*" required />
+        <input id="dur" type="number" name="duration" placeholder="duration* (mins.)" min="1" required />
+        <input id="date" type="text" name="date" placeholder="date (yyyy-mm-dd)" />
+        <input type="submit" value="Submit" />
+        <div id="exercise-result" class="result"></div>
+      </form>
+
+      <div id="logs-section">
+        <h2>Get User's Exercise Log</h2>
+        <p><code>GET /api/users/:_id/logs?[from][&amp;to][&amp;limit]</code></p>
+        <p><strong>[ ]</strong> = optional</p>
+        <p><strong>from, to</strong> = dates (yyyy-mm-dd); <strong>limit</strong> = number</p>
+        <div class="logs-form">
+          <input id="logs-uid" type="text" placeholder="user id" />
+          <input id="logs-from" type="text" placeholder="from (yyyy-mm-dd)" />
+          <input id="logs-to" type="text" placeholder="to (yyyy-mm-dd)" />
+          <input id="logs-limit" type="number" placeholder="limit" min="1" />
+          <button type="button" id="logs-btn">Get Logs</button>
+        </div>
+        <div id="logs-result" class="result"></div>
+      </div>
+
+      <div id="users-section">
+        <h2>All Users</h2>
+        <p><code>GET /api/users</code></p>
+        <button type="button" id="users-btn">Load Users</button>
+        <div id="users-result" class="result"></div>
+      </div>
+    </div>
+
+    <script>
+      document.getElementById('user-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const resultEl = document.getElementById('user-result');
+        const username = document.getElementById('uname').value.trim();
+
+        try {
+          const formData = new URLSearchParams();
+          formData.append('username', username);
+
+          const res = await fetch('/api/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+          });
+
+          const data = await res.json();
+          if (res.ok) {
+            resultEl.className = 'result success';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          } else {
+            resultEl.className = 'result error';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          }
+        } catch (err) {
+          resultEl.className = 'result error';
+          resultEl.textContent = 'Error: ' + err.message;
+        }
+      });
+
+      document.getElementById('exercise-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const resultEl = document.getElementById('exercise-result');
+        const userId = document.getElementById('uid').value.trim();
+        const description = document.getElementById('desc').value.trim();
+        const duration = document.getElementById('dur').value;
+        const date = document.getElementById('date').value.trim();
+
+        try {
+          const formData = new URLSearchParams();
+          formData.append('description', description);
+          formData.append('duration', duration);
+          if (date) formData.append('date', date);
+
+          const res = await fetch(`/api/users/${userId}/exercises`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+          });
+
+          const data = await res.json();
+          if (res.ok) {
+            resultEl.className = 'result success';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          } else {
+            resultEl.className = 'result error';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          }
+        } catch (err) {
+          resultEl.className = 'result error';
+          resultEl.textContent = 'Error: ' + err.message;
+        }
+      });
+
+      document.getElementById('logs-btn').addEventListener('click', async () => {
+        const resultEl = document.getElementById('logs-result');
+        const userId = document.getElementById('logs-uid').value.trim();
+        const from = document.getElementById('logs-from').value.trim();
+        const to = document.getElementById('logs-to').value.trim();
+        const limit = document.getElementById('logs-limit').value;
+
+        if (!userId) {
+          resultEl.className = 'result error';
+          resultEl.textContent = 'Please enter user id';
+          return;
+        }
+
+        try {
+          const params = new URLSearchParams();
+          if (from) params.append('from', from);
+          if (to) params.append('to', to);
+          if (limit) params.append('limit', limit);
+          const query = params.toString() ? '?' + params.toString() : '';
+
+          const res = await fetch(`/api/users/${userId}/logs${query}`);
+          const data = await res.json();
+
+          if (res.ok) {
+            resultEl.className = 'result success';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          } else {
+            resultEl.className = 'result error';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          }
+        } catch (err) {
+          resultEl.className = 'result error';
+          resultEl.textContent = 'Error: ' + err.message;
+        }
+      });
+
+      document.getElementById('users-btn').addEventListener('click', async () => {
+        const resultEl = document.getElementById('users-result');
+
+        try {
+          const res = await fetch('/api/users');
+          const data = await res.json();
+
+          if (res.ok) {
+            resultEl.className = 'result success';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          } else {
+            resultEl.className = 'result error';
+            resultEl.textContent = JSON.stringify(data, null, 2);
+          }
+        } catch (err) {
+          resultEl.className = 'result error';
+          resultEl.textContent = 'Error: ' + err.message;
+        }
+      });
+    </script>
+  </body>
+</html>
